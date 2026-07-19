@@ -16,13 +16,13 @@ function validate(file: File): string | null {
 // ── Fake progress animation ───────────────────────────────────────────────────
 function useProgress() {
   const [pct, setPct] = useState(0);
-  const timer = useRef<ReturnType<typeof setInterval>>();
+  const timer = useRef<ReturnType<typeof setInterval> | null>(null);
   function start() {
     setPct(18);
     timer.current = setInterval(() => setPct(p => Math.min(p + 12, 84)), 175);
   }
-  function done()  { clearInterval(timer.current); setPct(100); }
-  function reset() { clearInterval(timer.current); setPct(0); }
+  function done()  { if (timer.current) clearInterval(timer.current); setPct(100); }
+  function reset() { if (timer.current) clearInterval(timer.current); setPct(0); }
   return { pct, start, done, reset };
 }
 

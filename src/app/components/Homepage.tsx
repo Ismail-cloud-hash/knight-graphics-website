@@ -1,5 +1,5 @@
 import { useState, useEffect, useRef } from 'react';
-import { motion, useInView, AnimatePresence } from 'motion/react';
+import { motion, useInView } from 'motion/react';
 import { Button } from './ui/button';
 import { Card, CardContent } from './ui/card';
 import { ImageWithFallback } from './figma/ImageWithFallback';
@@ -12,6 +12,7 @@ import {
   servicesDB, portfolioDB, reviewsDB, statsDB, heroBannersDB,
   type Service, type PortfolioProject, type ClientReview, type HomepageStat, type HeroBanner,
 } from '../lib/db';
+import { supabase } from '../lib/supabase';
 
 interface HomepageProps {
   onNavigate: (section: string) => void;
@@ -79,39 +80,27 @@ function CountUp({ value, delay = 0 }: { value: string; delay?: number }) {
   return <span ref={ref}>{display}</span>;
 }
 
-interface StatItem { number: string; label: string; icon: React.ReactNode; }
+interface StatItem { number: string; label: string; }
 
-function HeroSlider({ banners, onNavigate, statItems }: {
+function HeroSlider({ banners, onNavigate }: {
   banners: HeroBanner[];
   onNavigate: (s: string) => void;
-  statItems: StatItem[];
 }) {
   const [idx, setIdx]           = useState(0);
-  const [paused, setPaused]     = useState(false);
-  const [autoKey, setAutoKey]   = useState(0);
   const [ytActive, setYtActive] = useState(false);
-  const [floatReady, setFloatReady] = useState(false);
-  const touchX = useRef(0);
   const n = banners.length;
 
-  function goNext() { setIdx(i => (i + 1) % n); setAutoKey(k => k + 1); setYtActive(false); }
-  function goPrev() { setIdx(i => (i - 1 + n) % n); setAutoKey(k => k + 1); setYtActive(false); }
-  function goTo(i: number) { setIdx(i); setAutoKey(k => k + 1); setYtActive(false); }
+  function goNext() { setIdx(i => (i + 1) % n); setYtActive(false); }
+  function goPrev() { setIdx(i => (i - 1 + n) % n); setYtActive(false); }
+  function goTo(i: number) { setIdx(i); setYtActive(false); }
 
   useEffect(() => {
-    if (paused || n <= 1) return;
+    if (n <= 1) return;
     const t = setInterval(() => { setIdx(i => (i + 1) % n); setYtActive(false); }, 5000);
     return () => clearInterval(t);
-  }, [paused, n, autoKey]);
-
-  // Enable float animation after the entry animation completes
-  useEffect(() => {
-    const t = setTimeout(() => setFloatReady(true), 900);
-    return () => clearTimeout(t);
-  }, []);
+  }, [n]);
 
   const banner = banners[idx];
-  const mediaType = (banner.media_type as string | undefined) ?? 'image';
 
   function handleBtn(link: string | null) {
     if (!link) return;
@@ -203,327 +192,102 @@ function HeroSlider({ banners, onNavigate, statItems }: {
 
   return (
     <section className="relative bg-[#070707] overflow-hidden">
-      {/* Float keyframes — injected once */}
-      <style>{`@keyframes heroFloat{0%,100%{transform:translateY(0px)}50%{transform:translateY(-14px)}}`}</style>
+      <div className="absolute inset-0 bg-[radial-gradient(circle_at_top_left,rgba(239,68,68,0.14),transparent_15%),radial-gradient(circle_at_bottom_right,rgba(255,255,255,0.06),transparent_20%)] pointer-events-none" />
+      <div className="absolute inset-x-0 top-0 h-1/2 bg-gradient-to-b from-[#000000] to-transparent pointer-events-none" />
 
-      {/* Background: dot grid */}
-      <div
-        className="absolute inset-0 opacity-[0.022] pointer-events-none"
-        style={{ backgroundImage: 'radial-gradient(circle, #ffffff 1px, transparent 1px)', backgroundSize: '38px 38px' }}
-      />
-      {/* Red ambient — right bloom */}
-      <div className="absolute top-0 right-0 w-[700px] h-full bg-[radial-gradient(ellipse_at_right,rgba(220,38,38,0.07),transparent_65%)] pointer-events-none" />
-      {/* Red ambient — top-left faint */}
-      <div className="absolute -top-40 -left-40 w-[500px] h-[500px] bg-red-900/[0.04] blur-[100px] rounded-full pointer-events-none" />
-
-      <div className="relative z-10 max-w-[1380px] mx-auto px-5 sm:px-8 lg:px-14">
-        {/*
-          ┌──────────────────────────────────────────────────────────────────┐
-          │  Mobile:  row 1 (text-top) → row 2 (media) → row 3 (text-bot)  │
-          │  Desktop: col 1 (text full) | col 2 (media full height)          │
-          └──────────────────────────────────────────────────────────────────┘
-          Achieved with a 3-area CSS grid on mobile that collapses to 2-col.
-        */}
-        <div className="grid grid-cols-1 lg:grid-cols-[45%_55%] lg:min-h-screen
-          [grid-template-areas:'text-top''media''text-bot']
-          lg:[grid-template-areas:'text-top_media''text-bot_media']
-          lg:grid-rows-[1fr_auto]
-          items-center">
-
-          {/* ══════════════════ TEXT TOP ═══════════════════════════════════
-              Badge + Heading + Description
-              Mobile: row 1, centered  |  Desktop: col 1 top, left-aligned
-          ══════════════════════════════════════════════════════════════════ */}
-          <div className="[grid-area:text-top] pt-20 pb-6 lg:pt-28 lg:pb-0 lg:pr-12 xl:pr-20
-            flex flex-col items-center text-center
-            lg:flex lg:flex-col lg:items-start lg:text-left">
-            <AnimatePresence mode="wait">
-              <motion.div
-                  key={`copy-${idx}`}
-                  initial={{ opacity: 0, x: -32 }}
-                  animate={{ opacity: 1, x: 0 }}
-                  exit={{ opacity: 0, x: 16 }}
-                  transition={{ duration: 0.5 }}
-                  className="flex flex-col gap-6 w-full"
-                >
-
-
-                {/* Premium Badge */}
-                <div className="w-full flex justify-center">
-                  <motion.div
-                    whileHover={{ scale: 1.03 }}
-                    className="flex items-center gap-3"
-                  >
-                    <Sparkles className="w-4 h-4 text-red-500 animate-pulse" />
-
-                    <span className="uppercase tracking-[0.35em] text-sm font-semibold text-white text-center">
-                      {banner.small_title || "SOCIAL MEDIA MARKETING PACKAGES"}
-                    </span>
-
-                    <div className="w-10 h-px bg-gradient-to-r from-red-500 to-transparent"></div>
-                  </motion.div>
-                </div>
-
-                {/* Heading */}
-                <h1
-                  className="
-                    font-black
-                    tracking-[-0.04em]
-                    leading-[0.95]
-                    text-white
-                    text-4xl
-                    md:text-5xl
-                    lg:text-6xl
-                    xl:text-7xl
-                    max-w-[620px]
-                    text-center
-                    lg:text-left
-                  "
-                >
-                  {banner.main_heading}
-                </h1>
-
-                {/* Description */}
-                {banner.description && (
-                  <p
-                    className="
-                      mt-4
-                      max-w-[580px]
-                      text-[17px]
-                      md:text-[18px]
-                      font-medium
-                      leading-[1.8]
-                      tracking-[0.01em]
-                      text-gray-300
-                      text-center
-                      lg:text-left
-                    "
-                  >
-                    {banner.description}
-                  </p>
-                )}
-              </motion.div>
-            </AnimatePresence>
-          </div>
-
-          {/* ══════════════════ MEDIA ══════════════════════════════════════
-              Mobile: row 2 (after description, before buttons)
-              Desktop: col 2, spans both rows — height driven by content
-          ══════════════════════════════════════════════════════════════════ */}
-          <div className="[grid-area:media] relative lg:pl-8 xl:pl-14 py-8 lg:py-16 lg:flex lg:flex-col lg:justify-center">
-
-            {/* Ambient glow behind card */}
-            <div className="absolute inset-0 bg-[radial-gradient(ellipse_70%_60%_at_60%_50%,rgba(220,38,38,0.06),transparent_75%)]" />
-
-            {/* Card wrapper — max 700px wide, centered, floats after entry */}
-            <motion.div
-              initial={{ opacity: 0, x: 50 }}
-              animate={{ opacity: 1, x: 0 }}
-              transition={{ duration: 0.65, ease: [0.25, 0.46, 0.45, 0.94] }}
-              className="relative w-full mx-auto"
-              style={{ maxWidth: '700px' }}
-            >
-              <div
-                style={floatReady ? { animation: 'heroFloat 7s ease-in-out infinite' } : undefined}
-              >
-                {/* Glass border ring — wraps the natural-height card */}
-                <div
-                  className="relative rounded-[24px] p-[1px]
-                    bg-gradient-to-br from-white/[0.12] via-white/[0.04] to-white/[0.02]
-                    shadow-[0_32px_80px_-12px_rgba(0,0,0,0.9),0_0_0_1px_rgba(255,255,255,0.04),0_0_60px_-20px_rgba(220,38,38,0.2)]
-                    hover:shadow-[0_40px_100px_-12px_rgba(0,0,0,0.95),0_0_0_1px_rgba(255,255,255,0.06),0_0_80px_-15px_rgba(220,38,38,0.28)]
-                    transition-shadow duration-500"
-                  onMouseEnter={() => setPaused(true)}
-                  onMouseLeave={() => setPaused(false)}
-                  onTouchStart={e => { touchX.current = e.touches[0].clientX; }}
-                  onTouchEnd={e => {
-                    const diff = touchX.current - e.changedTouches[0].clientX;
-                    if (Math.abs(diff) > 50) { diff > 0 ? goNext() : goPrev(); }
-                  }}
-                >
-                  {/* Inner card — height is driven by the media inside, no fixed size */}
-                  <div className="group relative w-full rounded-[23px] overflow-hidden bg-[#0d0d0d]">
-
-                    {/* mode="wait": exit fully before enter, no absolute overlap needed */}
-                    <AnimatePresence mode="wait" initial={false}>
-                      <motion.div
-                        key={`media-${idx}`}
-                        initial={{ opacity: 0 }}
-                        animate={{ opacity: 1 }}
-                        exit={{ opacity: 0 }}
-                        transition={{ duration: 0.45, ease: 'easeInOut' }}
-                        className="relative w-full"
-                      >
-                        {renderMedia(banner)}
-                        {/* Corner gloss overlay */}
-                        <div className="absolute inset-0 bg-[linear-gradient(135deg,rgba(255,255,255,0.04)_0%,transparent_40%)] pointer-events-none" />
-                        {/* Slide counter */}
-                        {n > 1 && (
-                          <div className="absolute top-3.5 right-4 z-20 font-semibold tabular-nums text-[11px] text-white/35 tracking-widest">
-                            {String(idx + 1).padStart(2, '0')} <span className="opacity-40">/</span> {String(n).padStart(2, '0')}
-                          </div>
-                        )}
-                      </motion.div>
-                    </AnimatePresence>
-
-                    {/* Autoplay progress bar — outside crossfade so it doesn't blink */}
-                    {n > 1 && (
-                      <motion.div
-                        key={`prog-${idx}-${autoKey}`}
-                        className="absolute bottom-0 left-0 h-[2px] bg-gradient-to-r from-red-700 via-red-500 to-red-400 z-30 origin-left"
-                        style={{ width: '100%' }}
-                        initial={{ scaleX: 0 }}
-                        animate={{ scaleX: paused ? undefined : 1 }}
-                        transition={{ duration: 5, ease: 'linear' }}
-                      />
-                    )}
-                  </div>
-                </div>
-
-                {/* Navigation row — below card */}
-                {n > 1 && (
-                  <div className="flex items-center justify-between mt-5 px-1">
-                    <button
-                      onClick={goPrev}
-                      aria-label="Previous slide"
-                      className="group/arr inline-flex items-center gap-2 text-gray-700 hover:text-white transition-colors duration-200"
-                    >
-                      <div className="w-10 h-10 rounded-full border border-white/[0.07] group-hover/arr:border-white/[0.18] group-hover/arr:bg-white/[0.04] flex items-center justify-center transition-all duration-200">
-                        <ChevronLeft className="w-[15px] h-[15px]" />
-                      </div>
-                      <span className="hidden sm:block text-[11px] font-bold uppercase tracking-widest">Prev</span>
-                    </button>
-
-                    <div className="flex items-center gap-[7px]">
-                      {banners.map((_, i) => (
-                        <button
-                          key={i}
-                          onClick={() => goTo(i)}
-                          aria-label={`Slide ${i + 1}`}
-                          className={`rounded-full transition-all duration-300 ${
-                            i === idx
-                              ? 'w-7 h-[3px] bg-red-500 shadow-[0_0_8px_rgba(239,68,68,0.5)]'
-                              : 'w-[3px] h-[3px] bg-white/[0.18] hover:bg-white/40'
-                          }`}
-                        />
-                      ))}
-                    </div>
-
-                    <button
-                      onClick={goNext}
-                      aria-label="Next slide"
-                      className="group/arr inline-flex items-center gap-2 text-gray-700 hover:text-white transition-colors duration-200"
-                    >
-                      <span className="hidden sm:block text-[11px] font-bold uppercase tracking-widest">Next</span>
-                      <div className="w-10 h-10 rounded-full border border-white/[0.07] group-hover/arr:border-white/[0.18] group-hover/arr:bg-white/[0.04] flex items-center justify-center transition-all duration-200">
-                        <ChevronRight className="w-[15px] h-[15px]" />
-                      </div>
-                    </button>
-                  </div>
-                )}
+      <div className="relative z-10 max-w-[1380px] mx-auto px-4 sm:px-6 lg:px-14 pt-8 pb-10 sm:pt-14 sm:pb-14 md:pt-20 md:pb-20">
+        <div className="grid gap-5 md:gap-8 lg:gap-12 lg:grid-cols-[48%_52%] items-center">
+          <div className="space-y-3 sm:space-y-8">
+            <div className="flex justify-center lg:justify-start w-full">
+              <div className="inline-flex w-fit max-w-max items-center gap-2 px-4 py-2 rounded-full border border-white/10 bg-white/5 backdrop-blur-xl mx-auto lg:mx-0 text-xs sm:text-sm uppercase tracking-[0.18em] sm:tracking-[0.32em] text-red-300">
+                <Sparkles className="w-4 h-4 text-red-500 animate-pulse" />
+                <span className="font-semibold text-white">{(banner as any).badge_text || 'Knight Graphics'}</span>
               </div>
-            </motion.div>
+            </div>
 
-            {/* Decorative dot grid */}
-            <div className="hidden lg:grid absolute -top-2 -right-4 grid-cols-5 gap-[9px] opacity-[0.13] pointer-events-none">
-              {Array.from({ length: 25 }).map((_, i) => (
-                <div key={i} className="w-[3px] h-[3px] rounded-full bg-red-400" />
-              ))}
+            <h1 className="text-[2.8rem] sm:text-[3.8rem] md:text-[4.6rem] lg:text-[5rem] font-black tracking-[-0.04em] leading-[1.05] sm:leading-[1.0] text-white text-center lg:text-left max-w-[85vw] sm:max-w-[520px] lg:max-w-[13ch] mx-auto lg:mx-0">
+              {banner.main_heading}
+            </h1>
+
+            {banner.description && (
+              <p className="mt-4 max-w-[85vw] sm:max-w-xl text-base sm:text-lg md:text-xl leading-[1.8] text-gray-300 mx-auto lg:m-0 text-center lg:text-left">
+                {banner.description}
+              </p>
+            )}
+
+            <div className="flex flex-col sm:flex-row items-center sm:items-start gap-3 sm:gap-4">
+              {banner.primary_button_text && (
+                <motion.button
+                  whileHover={{ y: -2, boxShadow: '0 12px 40px rgba(220,38,38,0.28)' }}
+                  whileTap={{ scale: 0.98 }}
+                  onClick={() => handleBtn(banner.primary_button_link)}
+                  className="group relative overflow-hidden inline-flex items-center justify-center gap-2 bg-red-600 hover:bg-red-500 text-white font-semibold text-[15px] h-14 px-10 rounded-[14px] shadow-[0_10px_40px_rgba(220,38,38,0.28)] transition-all duration-200 w-full sm:w-auto"
+                >
+                  <span className="relative z-10 flex items-center gap-2.5">
+                    {banner.primary_button_text}
+                    <ArrowRight className="w-4 h-4 transition-transform duration-200 group-hover:translate-x-1" />
+                  </span>
+                  <span className="absolute inset-0 bg-gradient-to-r from-transparent via-white/10 to-transparent opacity-0 group-hover:opacity-100 transition-opacity duration-300 rounded-[14px]" />
+                </motion.button>
+              )}
+
+              {banner.secondary_button_text && (
+                <motion.button
+                  whileHover={{ y: -2 }}
+                  whileTap={{ scale: 0.98 }}
+                  onClick={() => handleBtn(banner.secondary_button_link)}
+                  className="inline-flex items-center justify-center font-semibold text-[15px] h-14 px-10 rounded-[14px] border border-white/10 text-gray-300 hover:text-white hover:border-white/20 hover:bg-white/5 transition-all duration-200 w-full sm:w-auto"
+                >
+                  {banner.secondary_button_text}
+                </motion.button>
+              )}
             </div>
           </div>
 
-          {/* ══════════════════ TEXT BOTTOM ════════════════════════════════
-              Buttons + Statistics
-              Mobile: row 3, centered  |  Desktop: col 1 bottom, left-aligned
-          ══════════════════════════════════════════════════════════════════ */}
-          <div className="[grid-area:text-bot] pb-16 lg:pb-20 lg:pr-12 xl:pr-20
-            flex flex-col items-center lg:items-start w-full">
-
-            <AnimatePresence mode="wait">
-              <motion.div
-                key={`btns-${idx}`}
-                initial={{ opacity: 0, y: 16 }}
-                animate={{ opacity: 1, y: 0 }}
-                exit={{ opacity: 0 }}
-                transition={{ duration: 0.4, delay: 0.1, ease: [0.25, 0.46, 0.45, 0.94] }}
-                className="w-full flex flex-col items-center lg:items-start"
-              >
-                {(banner.primary_button_text || banner.secondary_button_text) && (
-                  <div className="flex flex-col items-center lg:items-start lg:flex-row gap-4 mb-12 w-full">
-                    {banner.primary_button_text && (
-                      <motion.button
-                        whileHover={{ y: -2, boxShadow: '0 10px 40px rgba(220,38,38,0.55)' }}
-                        whileTap={{ scale: 0.97 }}
-                        onClick={() => handleBtn(banner.primary_button_link)}
-                        className="group/btn relative overflow-hidden inline-flex items-center justify-center gap-2
-                          bg-red-600 hover:bg-red-500 text-white font-bold text-[15px]
-                          h-14 px-10 rounded-[14px]
-                          shadow-[0_4px_28px_rgba(220,38,38,0.38)]
-                          transition-colors duration-200
-                          w-full max-w-[320px] lg:w-auto lg:max-w-none"
-                      >
-                        <span className="relative z-10 flex items-center gap-2.5">
-                          {banner.primary_button_text}
-                          <ArrowRight className="w-4 h-4 transition-transform duration-200 group-hover/btn:translate-x-1" />
-                        </span>
-                        <span className="absolute inset-0 bg-gradient-to-r from-transparent via-white/[0.13] to-transparent -translate-x-full group-hover/btn:translate-x-full transition-transform duration-700 ease-in-out" />
-                      </motion.button>
-                    )}
-                    {banner.secondary_button_text && (
-                      <motion.button
-                        whileHover={{ y: -2 }}
-                        whileTap={{ scale: 0.97 }}
-                        onClick={() => handleBtn(banner.secondary_button_link)}
-                        className="inline-flex items-center justify-center font-bold text-[15px]
-                          h-14 px-10 rounded-[14px]
-                          border border-white/[0.1] text-gray-300
-                          hover:text-white hover:border-white/[0.22] hover:bg-white/[0.04]
-                          transition-all duration-200
-                          w-full max-w-[320px] lg:w-auto lg:max-w-none"
-                      >
-                        {banner.secondary_button_text}
-                      </motion.button>
-                    )}
-                  </div>
-                )}
-              </motion.div>
-            </AnimatePresence>
-
-            {/* Statistics — 2×2 grid, centered on mobile, left-aligned on desktop */}
-            <motion.div
-              initial={{ opacity: 0, y: 20 }}
-              animate={{ opacity: 1, y: 0 }}
-              transition={{ duration: 0.55, delay: 0.25 }}
-              className="w-full pt-9 border-t border-white/[0.055]"
-            >
-              <div className="grid grid-cols-2 gap-6 lg:gap-4 max-w-[360px] mx-auto lg:max-w-none lg:mx-0">
-                {statItems.map((stat, i) => (
-                  <motion.div
-                    key={i}
-                    initial={{ opacity: 0, y: 12 }}
-                    animate={{ opacity: 1, y: 0 }}
-                    transition={{ duration: 0.4, delay: 0.3 + i * 0.08 }}
-                    whileHover={{ scale: 1.03, transition: { duration: 0.2 } }}
-                    className="group cursor-default flex flex-col items-center lg:items-start"
-                  >
-                    {/* Icon */}
-                    <div className="w-8 h-8 rounded-lg bg-red-500/[0.1] border border-red-500/[0.15] flex items-center justify-center text-red-500 mb-3 transition-colors duration-300 group-hover:bg-red-500/[0.18]">
-                      {stat.icon}
-                    </div>
-                    {/* Count */}
-                    <div className="text-[38px] md:text-[46px] font-black leading-none tabular-nums tracking-[-0.03em] text-red-500">
-                      <CountUp value={stat.number} delay={i * 0.15} />
-                    </div>
-                    {/* Label */}
-                    <div className="mt-2 text-[10px] font-semibold uppercase tracking-[0.18em] text-gray-600 text-center lg:text-left">
-                      {stat.label}
-                    </div>
-                  </motion.div>
-                ))}
+          <div className="relative mx-auto w-full max-w-[85vw] sm:max-w-[520px] lg:max-w-[760px]">
+            <div className="absolute inset-0 rounded-[42px] bg-gradient-to-br from-red-500/10 via-transparent to-black/25 blur-3xl" />
+            <div className="relative rounded-[36px] overflow-hidden border border-white/10 bg-[#0f0f0f] shadow-[0_40px_140px_-40px_rgba(220,38,38,0.35)]">
+              <div className="relative p-3 sm:p-6">
+                <div className="overflow-hidden rounded-[28px] border border-white/5 bg-black/10">
+                  {renderMedia(banner)}
+                </div>
               </div>
-            </motion.div>
-          </div>
 
+              <div className="absolute inset-x-0 bottom-0 p-4 sm:p-5 bg-black/30 backdrop-blur-xl border-t border-white/10 flex flex-col gap-4 sm:flex-row sm:items-center sm:justify-between">
+                <div className="text-sm text-white/70">Slide {idx + 1} of {n}</div>
+                <div className="flex items-center gap-2">
+                  {banners.map((_, i) => (
+                    <button
+                      key={i}
+                      type="button"
+                      onClick={() => goTo(i)}
+                      className={`h-2.5 w-2.5 rounded-full transition-all ${i === idx ? 'bg-red-500 scale-110' : 'bg-white/15 hover:bg-white/30'}`}
+                      aria-label={`Show banner ${i + 1}`}
+                    />
+                  ))}
+                </div>
+              </div>
+
+              <div className="absolute left-4 top-1/2 hidden -translate-y-1/2 gap-3 sm:flex">
+                <button
+                  type="button"
+                  onClick={goPrev}
+                  className="inline-flex h-12 w-12 items-center justify-center rounded-full border border-white/10 bg-black/30 text-white transition hover:bg-white/10"
+                  aria-label="Previous banner"
+                >
+                  <ChevronLeft className="w-4 h-4" />
+                </button>
+                <button
+                  type="button"
+                  onClick={goNext}
+                  className="inline-flex h-12 w-12 items-center justify-center rounded-full border border-white/10 bg-black/30 text-white transition hover:bg-white/10"
+                  aria-label="Next banner"
+                >
+                  <ChevronRight className="w-4 h-4" />
+                </button>
+              </div>
+            </div>
+          </div>
         </div>
       </div>
     </section>
@@ -543,9 +307,11 @@ export function Homepage({ onNavigate }: HomepageProps) {
   const servicesRef      = useRef(null);
   const portfolioRef     = useRef(null);
   const testimonialsRef  = useRef(null);
+  const statsRef         = useRef(null);
   const isServicesInView     = useInView(servicesRef,     { once: true, amount: 0.3 });
   const isPortfolioInView    = useInView(portfolioRef,    { once: true, amount: 0.3 });
   const isTestimonialsInView = useInView(testimonialsRef, { once: true, amount: 0.3 });
+  const isStatsInView        = useInView(statsRef,        { once: true, amount: 0.3 });
 
   // Mouse glow
   useEffect(() => {
@@ -587,17 +353,33 @@ export function Homepage({ onNavigate }: HomepageProps) {
       }
     }
     load();
+
+    // Realtime: subscribe to hero_banners changes so Admin updates reflect immediately
+    const channel = supabase
+      .channel('public:hero_banners')
+      .on('postgres_changes', { event: '*', schema: 'public', table: 'hero_banners' }, () => {
+        // reload banners when any change occurs
+        heroBannersDB.listActive().then(bnrs => {
+          console.log('Homepage fetched banners ->', bnrs);
+          setBanners(bnrs);
+        }).catch((err) => { console.error('Homepage failed to fetch banners', err); setBanners([]); });
+      })
+      .subscribe();
+
+    return () => {
+      try { channel.unsubscribe(); } catch (e) { /* ignore */ }
+    };
   }, []);
 
   const statItems: StatItem[] = [
-    { number: stats.projects_completed,  label: 'Projects Completed',  icon: <Briefcase   className="w-4 h-4" /> },
-    { number: stats.happy_clients,       label: 'Happy Clients',        icon: <Users        className="w-4 h-4" /> },
-    { number: stats.years_experience,    label: 'Years Experience',     icon: <Clock        className="w-4 h-4" /> },
-    { number: stats.client_satisfaction, label: 'Client Satisfaction',  icon: <CheckCircle2 className="w-4 h-4" /> },
+    { number: stats.projects_completed,  label: 'Projects Completed' },
+    { number: stats.happy_clients,       label: 'Happy Clients' },
+    { number: stats.years_experience,    label: 'Years Experience' },
+    { number: stats.client_satisfaction, label: 'Client Satisfaction' },
   ];
 
   return (
-    <div className="relative overflow-hidden bg-black min-h-screen">
+    <div className="relative overflow-hidden bg-black">
       {/* Mouse glow */}
       <div
         className="pointer-events-none fixed inset-0 z-30 transition-opacity duration-300"
@@ -606,140 +388,140 @@ export function Homepage({ onNavigate }: HomepageProps) {
 
       {/* ── Hero: dynamic slider or static fallback ─────────────────────── */}
       {banners !== null && banners.length > 0 ? (
-        <HeroSlider banners={banners} onNavigate={onNavigate} statItems={statItems} />
+        <HeroSlider banners={banners} onNavigate={onNavigate} />
       ) : (
-        /* ── Static fallback hero (no banners in DB yet) ── */
-        <section className="relative bg-[#080808] overflow-hidden">
-          <div
-            className="absolute inset-0 opacity-[0.025] pointer-events-none"
-            style={{ backgroundImage: 'radial-gradient(circle, #ffffff 1px, transparent 1px)', backgroundSize: '36px 36px' }}
-          />
-          <div className="absolute top-1/2 right-0 -translate-y-1/2 w-[600px] h-[600px] bg-red-700/6 blur-[120px] rounded-full pointer-events-none" />
+        <section className="relative bg-[#070707] overflow-hidden">
+          <div className="absolute inset-0 bg-black/50 pointer-events-none" />
+          <div className="absolute top-0 right-0 h-full w-[620px] bg-[radial-gradient(circle_at_top_right,rgba(220,38,38,0.12),transparent_55%)] pointer-events-none" />
+          <div className="absolute -top-24 left-1/2 w-[520px] h-[520px] -translate-x-1/2 rounded-full bg-red-900/6 blur-[120px] pointer-events-none" />
 
-          <div className="relative z-10 max-w-[1380px] mx-auto px-5 sm:px-8 lg:px-12">
-            <div className="grid grid-cols-1 lg:grid-cols-[45%_55%] min-h-screen items-center">
-
-              {/* Left */}
-              <div className="order-2 lg:order-1 py-24 lg:py-0 lg:pr-10 xl:pr-16">
-                <motion.div
-                  initial={{ opacity: 0, y: 24 }}
-                  animate={{ opacity: 1, y: 0 }}
-                  transition={{ duration: 0.6, ease: [0.25, 0.46, 0.45, 0.94] }}
-                >
-                  <div className="inline-flex items-center gap-2.5 rounded-full border border-white/8 bg-white/[0.035] px-4 py-2 mb-8">
-                    <span className="w-1.5 h-1.5 rounded-full bg-red-500 animate-pulse shrink-0" />
-                    <span className="text-[11px] font-bold uppercase tracking-[0.22em] text-gray-400">Digital Agency</span>
-                  </div>
-
-                  <h1 className="font-black tracking-[-0.035em] leading-[1.02] text-[52px] sm:text-[60px] lg:text-[64px] xl:text-[72px] max-w-[560px] text-white">
-                    Build Your Brand<br />
-                    <span className="text-red-500">Digitally</span>
-                  </h1>
-
-                  <p className="mt-6 text-[16px] md:text-[17px] leading-[1.75] text-gray-500 max-w-[500px]">
-                    Knight Graphics — Where creativity meets technology. We craft premium digital experiences for ambitious brands.
-                  </p>
-
-                  <div className="mt-9 flex flex-col sm:flex-row gap-3 sm:gap-4">
-                    <motion.button
-                      whileHover={{ scale: 1.02 }} whileTap={{ scale: 0.98 }}
-                      onClick={() => onNavigate('contact')}
-                      className="group/btn relative overflow-hidden inline-flex items-center justify-center gap-2 bg-red-600 hover:bg-red-500 text-white font-bold text-[15px] h-[54px] px-8 rounded-xl shadow-[0_4px_24px_rgba(220,38,38,0.4)] hover:shadow-[0_6px_32px_rgba(220,38,38,0.55)] transition-all duration-300 w-full sm:w-auto"
-                    >
-                      <span className="relative z-10 flex items-center gap-2">
-                        Get Free Consultation
-                        <ArrowRight className="w-4 h-4 transition-transform duration-200 group-hover/btn:translate-x-0.5" />
-                      </span>
-                      <span className="absolute inset-0 bg-gradient-to-r from-transparent via-white/12 to-transparent -translate-x-full group-hover/btn:translate-x-full transition-transform duration-700 ease-in-out" />
-                    </motion.button>
-                    <motion.button
-                      whileHover={{ scale: 1.02 }} whileTap={{ scale: 0.98 }}
-                      onClick={() => onNavigate('portfolio')}
-                      className="inline-flex items-center justify-center font-bold text-[15px] h-[54px] px-8 rounded-xl border border-white/12 text-gray-300 hover:text-white hover:border-white/25 hover:bg-white/4 transition-all duration-300 w-full sm:w-auto"
-                    >
-                      View Our Work
-                    </motion.button>
-                  </div>
-
-                  <motion.div
-                    initial={{ opacity: 0, y: 16 }}
-                    animate={{ opacity: 1, y: 0 }}
-                    transition={{ duration: 0.6, delay: 0.3 }}
-                    className="mt-12 pt-9 border-t border-white/[0.055] grid grid-cols-2 gap-4"
-                  >
-                    {statItems.map((stat, i) => (
-                      <motion.div key={i} initial={{ opacity: 0, y: 10 }} animate={{ opacity: 1, y: 0 }} transition={{ duration: 0.4, delay: 0.4 + i * 0.08 }} whileHover={{ scale: 1.03, transition: { duration: 0.2 } }} className="group cursor-default">
-                        <div className="w-8 h-8 rounded-lg bg-red-500/[0.1] border border-red-500/[0.15] flex items-center justify-center text-red-500 mb-3">
-                          {stat.icon}
-                        </div>
-                        <div className="text-[40px] md:text-[46px] font-black leading-none tabular-nums tracking-[-0.03em] text-red-500">
-                          <CountUp value={stat.number} delay={i * 0.15} />
-                        </div>
-                        <div className="mt-2 text-[10.5px] font-semibold uppercase tracking-[0.18em] text-gray-600">{stat.label}</div>
-                      </motion.div>
-                    ))}
-                  </motion.div>
-                </motion.div>
-              </div>
-
-              {/* Right — placeholder card */}
-              <div className="order-1 lg:order-2 relative py-12 lg:py-16 lg:pl-8 xl:pl-12">
-                <div className="absolute inset-[-20px] bg-red-600/6 blur-[70px] rounded-[40px] pointer-events-none" />
-                <motion.div
-                  initial={{ opacity: 0, scale: 0.95 }}
-                  animate={{ opacity: 1, scale: 1 }}
-                  transition={{ duration: 0.7, delay: 0.15, ease: [0.25, 0.46, 0.45, 0.94] }}
-                  className="relative w-full rounded-[24px] overflow-hidden border border-white/[0.07] shadow-[0_24px_80px_-8px_rgba(0,0,0,0.85)] bg-[#0f0f0f] flex items-center justify-center" style={{ minHeight: '320px', maxHeight: '650px' }}
-                >
-                  <div className="absolute inset-0 bg-gradient-to-br from-red-950/25 via-transparent to-black" />
-                  {/* Grid lines decoration */}
-                  {[...Array(6)].map((_, i) => (
-                    <div key={i} className="absolute left-0 right-0 border-t border-white/[0.03]" style={{ top: `${(i + 1) * 16.67}%` }} />
-                  ))}
-                  {[...Array(5)].map((_, i) => (
-                    <div key={i} className="absolute top-0 bottom-0 border-l border-white/[0.03]" style={{ left: `${(i + 1) * 20}%` }} />
-                  ))}
-                  <div className="relative z-10 flex flex-col items-center gap-5">
-                    <div className="w-20 h-20 rounded-2xl border border-red-800/40 bg-red-950/30 flex items-center justify-center">
-                      <Sparkles className="w-9 h-9 text-red-600/70" />
-                    </div>
-                    <div className="text-center">
-                      <p className="text-white/70 font-bold text-lg tracking-tight">Knight Graphics</p>
-                      <p className="text-gray-700 text-[12px] mt-1">Add hero banners via Admin → Banners</p>
-                    </div>
-                  </div>
-                </motion.div>
-                {/* Dot grid decoration */}
-                <div className="absolute top-8 -right-2 pointer-events-none">
-                  <div className="grid grid-cols-5 gap-[10px] opacity-[0.12]">
-                    {Array.from({ length: 25 }).map((_, i) => (
-                      <div key={i} className="w-[3px] h-[3px] rounded-full bg-red-400" />
-                    ))}
-                  </div>
+          <div className="relative z-10 max-w-[1380px] mx-auto px-6 sm:px-8 lg:px-14 py-10 sm:py-14 md:py-20">
+            <div className="grid grid-cols-1 lg:grid-cols-[45%_55%] items-center gap-6 xl:gap-20">
+              <div className="space-y-4 sm:space-y-10">
+                  <div className="flex justify-center lg:justify-start w-full">
+                <div className="inline-flex w-fit max-w-max items-center gap-2 px-4 py-2 rounded-full border border-white/[0.08] bg-white/[0.05] backdrop-blur-xl mx-auto lg:mx-0 text-sm uppercase tracking-[0.32em] text-red-300">
+                  <Sparkles className="w-4 h-4 text-red-500 animate-pulse" />
+                  <span className="font-semibold text-white">{((banners?.[0]) as any)?.badge_text ?? 'Knight Graphics'}</span>
                 </div>
               </div>
 
+                <h1 className="mt-4 text-[2.8rem] sm:text-[3.6rem] md:text-[4.6rem] lg:text-[5.2rem] xl:text-[5.8rem] font-black tracking-[-0.04em] leading-[1.05] text-white text-center lg:text-left max-w-[85vw] sm:max-w-[520px] lg:max-w-[13ch] mx-auto lg:mx-0">
+                  Build Your Brand
+                  <span className="block text-red-500">Digitally</span>
+                </h1>
+
+                <p className="mt-4 max-w-[85vw] sm:max-w-[560px] text-base sm:text-lg md:text-xl leading-[1.8] text-gray-300 mx-auto lg:mx-0 text-center lg:text-left">
+                  {banners?.[0]?.description ?? 'Knight Graphics — Where creativity meets technology. We craft premium digital experiences for ambitious brands.'}
+                </p>
+
+                <div className="flex flex-col sm:flex-row items-center sm:items-start gap-3 sm:gap-4">
+                  <motion.button
+                    whileHover={{ y: -2, boxShadow: '0 12px 40px rgba(220,38,38,0.28)' }}
+                    whileTap={{ scale: 0.98 }}
+                    onClick={() => onNavigate('contact')}
+                    className="group relative overflow-hidden inline-flex items-center justify-center gap-2 bg-red-600 hover:bg-red-500 text-white font-semibold text-[15px] h-14 px-10 rounded-[14px] shadow-[0_10px_40px_rgba(220,38,38,0.28)] transition-all duration-200 w-full sm:w-auto"
+                  >
+                    <span className="relative z-10 flex items-center gap-2.5">
+                      Get Free Consultation
+                      <ArrowRight className="w-4 h-4 transition-transform duration-200 group-hover:translate-x-1" />
+                    </span>
+                    <span className="absolute inset-0 bg-white/5 opacity-0 group-hover:opacity-100 transition-opacity duration-300 rounded-[14px]" />
+                  </motion.button>
+
+                  <motion.button
+                    whileHover={{ y: -2 }}
+                    whileTap={{ scale: 0.98 }}
+                    onClick={() => onNavigate('portfolio')}
+                    className="inline-flex items-center justify-center font-semibold text-[15px] h-14 px-10 rounded-[14px] border border-white/[0.12] text-gray-300 hover:text-white hover:border-white/[0.24] hover:bg-white/[0.05] transition-all duration-200 w-full sm:w-auto"
+                  >
+                    View Our Work
+                  </motion.button>
+                </div>
+              </div>
+
+              <div className="relative mx-auto w-full max-w-[85vw] sm:max-w-[520px] lg:max-w-[760px]">
+                <div className="absolute inset-0 rounded-[36px] bg-gradient-to-br from-red-500/10 via-transparent to-black/10 blur-3xl" />
+                <div className="relative rounded-[36px] overflow-hidden border border-white/[0.08] bg-[#0b0b0b] shadow-[0_40px_120px_-40px_rgba(220,38,38,0.35)]">
+                  <div className="relative overflow-hidden px-6 py-8 sm:px-12 sm:py-14">
+                    <div className="absolute inset-0 bg-[radial-gradient(circle_at_top_left,rgba(248,113,113,0.16),transparent_25%),radial-gradient(circle_at_bottom_right,rgba(244,63,94,0.14),transparent_25%)] pointer-events-none" />
+                    <div className="relative grid gap-8">
+                      <div className="max-w-[24rem]">
+                        <span className="inline-flex items-center gap-2 rounded-full border border-white/[0.08] bg-white/[0.05] px-3 py-1 text-xs uppercase tracking-[0.38em] text-red-300">
+                          <Sparkles className="w-3.5 h-3.5" />
+                          {banners?.[0]?.small_title ?? 'Premium Studio'}
+                        </span>
+                        <h2 className="mt-8 text-3xl sm:text-4xl font-black text-white">Creative storytelling built to convert.</h2>
+                        <p className="mt-4 text-gray-400 leading-7">A premium hero slate for brands that demand modern digital experiences, fast growth, and measurable ROI.</p>
+                      </div>
+
+                      <div className="grid gap-4 sm:grid-cols-2">
+                        {['Strategy', 'Design', 'Video', 'Growth'].map(item => (
+                          <div key={item} className="rounded-[24px] border border-white/[0.08] bg-white/[0.04] px-5 py-4 text-sm text-gray-300">
+                            {item}
+                          </div>
+                        ))}
+                      </div>
+
+                      <div className="rounded-[28px] border border-white/[0.08] bg-black/70 p-6 text-white">
+                        <div className="text-sm uppercase tracking-[0.32em] text-red-300 mb-4">Launch-ready services</div>
+                        <div className="grid gap-3 text-sm text-gray-300">
+                          <span>Brand Strategy</span>
+                          <span>Creative Production</span>
+                          <span>Performance Media</span>
+                        </div>
+                      </div>
+                    </div>
+                  </div>
+                </div>
+              </div>
             </div>
           </div>
         </section>
       )}
 
+      <section ref={statsRef} className="bg-black">
+        <motion.div
+          initial={{ opacity: 0, y: 24 }}
+          animate={isStatsInView ? { opacity: 1, y: 0 } : {}}
+          transition={{ duration: 0.7, ease: 'easeOut' }}
+          className="relative max-w-[1380px] mx-auto px-6 sm:px-8 lg:px-14 py-10 sm:py-16"
+        >
+          <div className="grid grid-cols-2 gap-4 md:grid-cols-4">
+            {statItems.map((stat, i) => (
+              <div
+                key={i}
+                className="flex h-[170px] flex-col items-center justify-center text-center p-6 rounded-[18px] border border-white/10 bg-white/5 shadow-[0_20px_40px_-30px_rgba(255,255,255,0.08)] transition-transform duration-300 hover:-translate-y-1.5 hover:shadow-[0_20px_40px_-20px_rgba(239,68,68,0.25)]"
+              >
+                <div className="text-[42px] font-black leading-none text-white">
+                  <CountUp value={stat.number} delay={i * 0.15} />
+                </div>
+                <div className="mt-3 text-xs uppercase tracking-[0.28em] text-gray-400 font-semibold">
+                  {stat.label}
+                </div>
+              </div>
+            ))}
+          </div>
+        </motion.div>
+      </section>
+
       {/* ───────────── Testimonials ───────────── */}
-      <section className="py-32 bg-black">
+      <section className="py-16 bg-black">
 
-  <h2 className="text-6xl font-bold text-center text-white mb-10">
-    Google Reviews
-  </h2>
+        <h2 className="text-6xl font-bold text-center text-white mb-10">
+          Google Reviews
+        </h2>
 
-  <div
-    className="elfsight-app-c6de12d5-6092-4324-81b3-23127b0ff793"
-    data-elfsight-app-lazy
-  ></div>
+        <div className="min-h-[120px]">
+          <div
+            className="elfsight-app-c6de12d5-6092-4324-81b3-23127b0ff793"
+            data-elfsight-app-lazy
+          ></div>
+        </div>
 
-</section>
+      </section>
 
       {/* ── Services ────────────────────────────────────────────────── */}
-      <section ref={servicesRef} className="relative py-32 bg-gradient-to-b from-black to-gray-950">
+      <section ref={servicesRef} className="relative pt-16 md:pt-32 bg-gradient-to-b from-black to-gray-950">
         <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8">
           <motion.div
             className="text-center mb-16"

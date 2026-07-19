@@ -6,6 +6,7 @@ import { Card, CardContent } from "./ui/card";
 import { Button } from "./ui/button";
 import { ImageWithFallback } from "./figma/ImageWithFallback";
 import { ArrowRight } from "lucide-react";
+import OurValues from "./OurValues";
 import {
   Target,
   Eye,
@@ -69,7 +70,7 @@ export function AboutUs({ onNavigate }: AboutUsProps) {
   return (
     <div className="relative bg-black min-h-screen">
       {/* Hero Section */}
-      <section className="relative py-40 overflow-hidden">
+      <section className="relative pt-28 pb-16 md:pt-36 md:pb-24 overflow-hidden">
         {/* Animated Background */}
         <div className="absolute inset-0">
           <motion.div
@@ -118,16 +119,7 @@ export function AboutUs({ onNavigate }: AboutUsProps) {
 
            <div className="space-y-8">
 
-            <span
-              className="inline-block
-              text-sm
-              uppercase
-              tracking-[0.35em]
-              text-red-500
-              font-semibold"
-            >
-              ABOUT KNIGHT GRAPHICS
-            </span>
+           
 
             <h1
               className="
@@ -188,7 +180,7 @@ export function AboutUs({ onNavigate }: AboutUsProps) {
         >
           <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8">
             <div className={`grid grid-cols-1 lg:grid-cols-2 gap-12 items-center ${
-              aboutData.media_position === 'left' ? 'lg:[&>*:first-child]:order-2 lg:[&>*:last-child]:order-1' : ''
+              aboutData.media_position === 'left' ? 'lg:[&>*:first-child]:order-* lg:[&>*:last-child]:order-*' : ''
             }`}>
 
               {/* Text column */}
@@ -386,145 +378,7 @@ export function AboutUs({ onNavigate }: AboutUsProps) {
         </section>
       )}
 
-      {/* Mission & Vision */}
-      <section className="py-20 bg-black">
-        <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8">
-          <div className="grid grid-cols-1 md:grid-cols-2 gap-8">
-            <motion.div
-              initial={{ opacity: 0, y: 30 }}
-              whileInView={{ opacity: 1, y: 0 }}
-              viewport={{ once: true }}
-              transition={{ duration: 0.8 }}
-            >
-              <Card className="bg-gradient-to-br from-gray-900/50 via-black to-black border-gray-800 hover:border-red-500/50 transition-all duration-500 h-full backdrop-blur-sm relative overflow-hidden group">
-                <motion.div
-                  className="absolute inset-0 bg-gradient-to-br from-red-500/0 to-red-500/0 group-hover:from-red-500/10 group-hover:to-transparent transition-all duration-500 pointer-events-none"
-                />
-                <CardContent className="p-8 relative z-10">
-                  <motion.div whileHover={{ scale: 1.1, rotate: 360 }} transition={{ duration: 0.5 }}>
-                    <Target className="w-12 h-12 text-red-500 mb-4" />
-                  </motion.div>
-                  <h3 className="text-xl md:text-2xl font-semibold font-black text-white mb-4">Our Mission</h3>
-                  <p className="text-gray-300 leading-relaxed">
-                    To empower businesses with exceptional digital solutions that drive growth,
-                    enhance brand presence, and create lasting impressions. We strive to be
-                    more than a service provider—we're your strategic partner in success.
-                  </p>
-                </CardContent>
-              </Card>
-            </motion.div>
-
-            <motion.div
-              initial={{ opacity: 0, y: 30 }}
-              whileInView={{ opacity: 1, y: 0 }}
-              viewport={{ once: true }}
-              transition={{ duration: 0.8, delay: 0.2 }}
-            >
-              <Card className="bg-gradient-to-br from-gray-900/50 via-black to-black border-gray-800 hover:border-red-500/50 transition-all duration-500 h-full backdrop-blur-sm relative overflow-hidden group">
-                <motion.div
-                  className="absolute inset-0 bg-gradient-to-br from-red-500/0 to-red-500/0 group-hover:from-red-500/10 group-hover:to-transparent transition-all duration-500 pointer-events-none"
-                />
-                <CardContent className="p-8 relative z-10">
-                  <motion.div whileHover={{ scale: 1.1, rotate: 360 }} transition={{ duration: 0.5 }}>
-                    <Eye className="w-12 h-12 text-red-500 mb-4" />
-                  </motion.div>
-                  <h3 className="text-xl md:text-2xl font-semibold font-black text-white mb-4">Our Vision</h3>
-                  <p className="text-gray-300 leading-relaxed">
-                    To be the world's most trusted creative agency, recognized for innovation,
-                    quality, and client success. We envision a future where every brand we
-                    touch becomes a market leader in their industry.
-                  </p>
-                </CardContent>
-              </Card>
-            </motion.div>
-          </div>
-        </div>
-      </section>
-
-      {/* Values */}
-      <section className="py-20 bg-gradient-to-b from-black to-gray-950">
-        <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8">
-          <motion.div
-            className="text-center mb-16"
-            initial={{ opacity: 0, y: 30 }}
-            whileInView={{ opacity: 1, y: 0 }}
-            viewport={{ once: true }}
-            transition={{ duration: 0.8 }}
-          >
-            <h2 className="text-4xl md:text-5xl lg:text-6xl font-black leading-[1] text-white">
-              Our <span className="text-red-500">Values</span>
-            </h2>
-            <p className="text-xl text-gray-400 max-w-2xl mx-auto">
-              The principles that guide everything we do
-            </p>
-          </motion.div>
-
-          <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-4 gap-8">
-            {values.map((value, index) => (
-              <motion.div
-                key={index}
-                initial={{ opacity: 0, y: 30 }}
-                whileInView={{ opacity: 1, y: 0 }}
-                viewport={{ once: true }}
-                transition={{ duration: 0.5, delay: index * 0.1 }}
-                whileHover={{ y: -10 }}
-              >
-                <Card className="bg-gradient-to-br from-gray-900/50 via-black to-black border-gray-800 hover:border-red-500/50 transition-all duration-500 h-full backdrop-blur-sm relative overflow-hidden group">
-                  <motion.div
-                    className="absolute inset-0 bg-gradient-to-br from-red-500/0 to-red-500/0 group-hover:from-red-500/10 group-hover:to-transparent transition-all duration-500 pointer-events-none"
-                  />
-                  <CardContent className="p-6 text-center relative z-10">
-                    <motion.div
-                      className="w-16 h-16 bg-red-500/20 rounded-xl flex items-center justify-center text-red-500 mx-auto mb-4 group-hover:bg-red-500 group-hover:text-white transition-all duration-300"
-                      whileHover={{ scale: 1.1, rotate: 5 }}
-                    >
-                      {value.icon}
-                    </motion.div>
-                    <h3 className="text-xl font-bold text-white mb-2 group-hover:text-red-500 transition-colors">{value.title}</h3>
-                    <p className="text-gray-400 leading-relaxed">{value.description}</p>
-                  </CardContent>
-                </Card>
-              </motion.div>
-            ))}
-          </div>
-        </div>
-      </section>
-
-      {/* Stats */}
-      <section className="py-20 bg-gradient-to-r from-red-600 to-red-500 relative overflow-hidden">
-        <motion.div
-          className="absolute inset-0"
-          animate={{
-            backgroundImage: [
-              'radial-gradient(circle at 20% 50%, rgba(0,0,0,0.3) 0%, transparent 50%)',
-              'radial-gradient(circle at 80% 50%, rgba(0,0,0,0.3) 0%, transparent 50%)',
-            ],
-          }}
-          transition={{ duration: 5, repeat: Infinity, repeatType: 'reverse' }}
-        />
-
-        <div className="relative z-10 max-w-7xl mx-auto px-4 sm:px-6 lg:px-8">
-          <div className="grid grid-cols-2 md:grid-cols-4 gap-8">
-            {stats.map((stat, index) => (
-              <motion.div
-                key={index}
-                className="text-center"
-                initial={{ opacity: 0, scale: 0.5 }}
-                whileInView={{ opacity: 1, scale: 1 }}
-                viewport={{ once: true }}
-                transition={{ duration: 0.5, delay: index * 0.1 }}
-              >
-                <div className="text-5xl md:text-6xl font-bold text-white mb-2">
-                  {stat.number}
-                </div>
-                <div className="text-white/90 text-sm md:text-base">{stat.label}</div>
-              </motion.div>
-            ))}
-          </div>
-        </div>
-      </section>
-
-      {/* Team — hidden automatically when no active members */}
+       {/* Team — hidden automatically when no active members */}
       {team.length > 0 && (
         <section className="py-20 bg-black">
           <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8">
@@ -597,6 +451,48 @@ export function AboutUs({ onNavigate }: AboutUsProps) {
         </section>
       )}
 
+
+    {/* Our Values */}
+    {/* Our Values */}
+<OurValues />
+
+      
+
+      {/* Stats */}
+      <section className="py-20 bg-gradient-to-r from-red-600 to-red-500 relative overflow-hidden">
+        <motion.div
+          className="absolute inset-0"
+          animate={{
+            backgroundImage: [
+              'radial-gradient(circle at 20% 50%, rgba(0,0,0,0.3) 0%, transparent 50%)',
+              'radial-gradient(circle at 80% 50%, rgba(0,0,0,0.3) 0%, transparent 50%)',
+            ],
+          }}
+          transition={{ duration: 5, repeat: Infinity, repeatType: 'reverse' }}
+        />
+
+        <div className="relative z-10 max-w-7xl mx-auto px-4 sm:px-6 lg:px-8">
+          <div className="grid grid-cols-2 md:grid-cols-4 gap-8">
+            {stats.map((stat, index) => (
+              <motion.div
+                key={index}
+                className="text-center"
+                initial={{ opacity: 0, scale: 0.5 }}
+                whileInView={{ opacity: 1, scale: 1 }}
+                viewport={{ once: true }}
+                transition={{ duration: 0.5, delay: index * 0.1 }}
+              >
+                <div className="text-5xl md:text-6xl font-bold text-white mb-2">
+                  {stat.number}
+                </div>
+                <div className="text-white/90 text-sm md:text-base">{stat.label}</div>
+              </motion.div>
+            ))}
+          </div>
+        </div>
+      </section>
+
+     
       {/* CTA */}
       <section className="py-20 bg-gradient-to-b from-black to-gray-950">
         <div className="max-w-4xl mx-auto px-4 sm:px-6 lg:px-8 text-center">

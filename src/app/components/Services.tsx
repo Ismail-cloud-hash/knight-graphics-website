@@ -55,7 +55,7 @@ export function Services({ onNavigate }: ServicesProps) {
     <div className="relative bg-black min-h-screen">
 
       {/* ── Hero ───────────────────────────────────────────────────── */}
-      <section className="relative py-40 overflow-hidden">
+      <section className="relative pt-28 pb-16 md:pt-36 md:pb-24 overflow-hidden">
         <div className="absolute inset-0">
           <motion.div
           className="absolute inset-0"
@@ -98,25 +98,7 @@ export function Services({ onNavigate }: ServicesProps) {
             
             <div className="space-y-8">
 
-  <span
-    className="
-    inline-flex
-    items-center
-    gap-3
-    px-5
-    py-2
-    rounded-full
-    border
-    border-red-500/20
-    bg-red-500/5
-    text-red-400
-    uppercase
-    tracking-[0.35em]
-    text-xs
-    font-semibold"
-  >
-    OUR SERVICES
-  </span>
+  
 
   <h1
     className="
