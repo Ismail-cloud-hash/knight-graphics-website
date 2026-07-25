@@ -263,7 +263,7 @@ export function Layout({ children, currentSection, onNavigate }: LayoutProps) {
       </motion.header>
 
       {/* Main Content */}
-      <main className="relative pt-20">{children}</main>
+      <main className="relative pt-24 md:pt-24">{children}</main>
 
       {/* Footer */}
       <footer className="relative bg-gradient-to-b from-black via-gray-950 to-black text-white border-t border-white/10 overflow-hidden">

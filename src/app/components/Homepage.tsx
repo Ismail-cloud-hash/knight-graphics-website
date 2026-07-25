@@ -382,7 +382,7 @@ export function Homepage({ onNavigate }: HomepageProps) {
     <div className="relative overflow-hidden bg-black">
       {/* Mouse glow */}
       <div
-        className="pointer-events-none fixed inset-0 z-30 transition-opacity duration-300"
+        className="pointer-events-none absolute inset-0 z-0 transition-opacity duration-300"
         style={{ background: `radial-gradient(600px at ${mousePosition.x}px ${mousePosition.y}px, rgba(239,68,68,0.15), transparent 80%)` }}
       />
 
@@ -525,7 +525,8 @@ export function Homepage({ onNavigate }: HomepageProps) {
         <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8">
           <motion.div
             className="text-center mb-16"
-            initial={{ opacity: 0, y: 30 }} animate={isServicesInView ? { opacity: 1, y: 0 } : {}} transition={{ duration: 0.8 }}
+            initial={false}
+animate={{ opacity: 1, y: 0 }}
           >
             <h2 className="text-4xl md:text-6xl font-bold text-white mb-6">Our <span className="text-red-500">Services</span></h2>
             <p className="text-xl text-gray-400 max-w-2xl mx-auto">Comprehensive digital solutions to elevate your business</p>
@@ -535,7 +536,7 @@ export function Homepage({ onNavigate }: HomepageProps) {
             {services.map((svc, i) => (
               <motion.div
                 key={svc.id}
-                initial={{ opacity: 0, y: 50 }} animate={isServicesInView ? { opacity: 1, y: 0 } : {}}
+                initial={false} animate={{ opacity: 1, y: 0 }}
                 transition={{ duration: 0.5, delay: i * 0.1 }}
                 whileHover={{ y: -10, scale: 1.02 }}
                 className="group"

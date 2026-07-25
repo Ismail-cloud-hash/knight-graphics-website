@@ -77,7 +77,7 @@ export function Services({ onNavigate }: ServicesProps) {
                   key={i}
                   className="absolute w-1 h-1 rounded-full bg-red-500/20"
                   initial={{
-                    x: Math.random() * window.innerWidth,
+                    x: Math.random() * 1200,
                     y: Math.random() * 400,
                   }}
                   animate={{

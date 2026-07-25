@@ -46,7 +46,7 @@ export function AdminLogin({ onSuccess }: AdminLoginProps) {
         <motion.div
           key={i}
           className="fixed w-1 h-1 bg-red-500/20 rounded-full pointer-events-none"
-          initial={{ x: Math.random() * window.innerWidth, y: Math.random() * window.innerHeight }}
+          initial={{ x: Math.random() * 1200, y: Math.random() * window.innerHeight }}
           animate={{ y: [null, Math.random() * window.innerHeight], opacity: [0.1, 0.4, 0.1] }}
           transition={{ duration: Math.random() * 12 + 10, repeat: Infinity, ease: 'linear' }}
         />
