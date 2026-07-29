@@ -1,5 +1,5 @@
 import { useState, useEffect, useRef } from 'react';
-import { motion, useInView } from 'motion/react';
+import { motion, AnimatePresence, useInView } from 'motion/react';
 import { Button } from './ui/button';
 import { Card, CardContent } from './ui/card';
 import { ImageWithFallback } from './figma/ImageWithFallback';
@@ -82,6 +82,29 @@ function CountUp({ value, delay = 0 }: { value: string; delay?: number }) {
 
 interface StatItem { number: string; label: string; }
 
+// ── Premium hero badge (thin red accent line, two-line label) ──────────────
+function HeroBadge({ label }: { label: string }) {
+  return (
+    <motion.div
+      initial={{ opacity: 0, y: 12 }}
+      animate={{ opacity: 1, y: 0 }}
+      transition={{ duration: 0.6, ease: 'easeOut' }}
+      className="flex justify-center lg:justify-start w-full"
+    >
+      <div className="group inline-flex items-center gap-3 pl-4 border-l-2 border-red-600/60 transition-all duration-300 hover:border-red-500">
+        <div className="flex flex-col">
+          <span className="text-[11px] font-medium uppercase tracking-wide text-gray-500 transition-colors duration-300 group-hover:text-red-300">
+            Creative Digital Studio
+          </span>
+          <span className="text-[15px] font-semibold uppercase text-white tracking-wide transition-[text-shadow] duration-300 group-hover:[text-shadow:0_0_16px_rgba(255,45,45,0.35)]">
+            {label}
+          </span>
+        </div>
+      </div>
+    </motion.div>
+  );
+}
+
 function HeroSlider({ banners, onNavigate }: {
   banners: HeroBanner[];
   onNavigate: (s: string) => void;
@@ -117,7 +140,7 @@ function HeroSlider({ banners, onNavigate }: {
       const videoId = getYouTubeId(url) ?? url;
       // YouTube iframes can't self-size, so keep 16:9 aspect wrapper only here
       return (
-        <div className="relative w-full" style={{ aspectRatio: '16 / 9' }}>
+        <div className="relative w-full overflow-hidden" style={{ aspectRatio: '16 / 9' }}>
           {ytActive ? (
             <iframe
               src={`https://www.youtube.com/embed/${videoId}?autoplay=1&rel=0&modestbranding=1&showinfo=0`}
@@ -128,7 +151,9 @@ function HeroSlider({ banners, onNavigate }: {
             />
           ) : (
             <>
-              <img
+              <motion.img
+                animate={{ scale: [1, 1.02, 1] }}
+                transition={{ duration: 18, repeat: Infinity, ease: 'easeInOut' }}
                 src={`https://img.youtube.com/vi/${videoId}/maxresdefault.jpg`}
                 alt={b.main_heading}
                 className="absolute inset-0 w-full h-full object-cover"
@@ -152,31 +177,33 @@ function HeroSlider({ banners, onNavigate }: {
 
     if (mt === 'video' && url) {
       return (
-        <div className="relative w-full">
-          <video
+        <div className="relative w-full overflow-hidden">
+          <motion.video
             key={url}
             src={url}
             className="block w-full h-auto"
             style={{ maxHeight: '650px', objectFit: 'contain' }}
             autoPlay muted loop playsInline
+            animate={{ scale: [1, 1.02, 1] }}
+            transition={{ duration: 18, repeat: Infinity, ease: 'easeInOut' }}
           />
-          <div className="absolute bottom-3 right-3 z-10 bg-black/50 backdrop-blur-sm border border-white/10 rounded-full px-3 py-1.5 flex items-center gap-1.5">
-            <div className="w-0 h-0 border-t-[5px] border-t-transparent border-l-[8px] border-l-white/70 border-b-[5px] border-b-transparent" />
-            <span className="text-[10px] text-white/60 font-semibold uppercase tracking-wider">Autoplay</span>
-          </div>
         </div>
       );
     }
 
     if (url) {
       return (
-        <img
-          src={url}
-          alt={b.main_heading}
-          className="block w-full h-auto mx-auto transition-transform duration-700 group-hover:scale-[1.02]"
-          style={{ maxHeight: '650px', objectFit: 'contain' }}
-          draggable={false}
-        />
+        <div className="relative w-full overflow-hidden">
+          <motion.img
+            src={url}
+            alt={b.main_heading}
+            className="block w-full h-auto mx-auto"
+            style={{ maxHeight: '650px', objectFit: 'contain' }}
+            draggable={false}
+            animate={{ scale: [1, 1.02, 1] }}
+            transition={{ duration: 18, repeat: Infinity, ease: 'easeInOut' }}
+          />
+        </div>
       );
     }
 
@@ -198,12 +225,7 @@ function HeroSlider({ banners, onNavigate }: {
       <div className="relative z-10 max-w-[1380px] mx-auto px-4 sm:px-6 lg:px-14 pt-8 pb-10 sm:pt-14 sm:pb-14 md:pt-20 md:pb-20">
         <div className="grid gap-5 md:gap-8 lg:gap-12 lg:grid-cols-[48%_52%] items-center">
           <div className="space-y-3 sm:space-y-8">
-            <div className="flex justify-center lg:justify-start w-full">
-              <div className="inline-flex w-fit max-w-max items-center gap-2 px-4 py-2 rounded-full border border-white/10 bg-white/5 backdrop-blur-xl mx-auto lg:mx-0 text-xs sm:text-sm uppercase tracking-[0.18em] sm:tracking-[0.32em] text-red-300">
-                <Sparkles className="w-4 h-4 text-red-500 animate-pulse" />
-                <span className="font-semibold text-white">{(banner as any).badge_text || 'Knight Graphics'}</span>
-              </div>
-            </div>
+            <HeroBadge label={(banner as any).badge_text || 'Knight Graphics'} />
 
             <h1 className="text-[2.8rem] sm:text-[3.8rem] md:text-[4.6rem] lg:text-[5rem] font-black tracking-[-0.04em] leading-[1.05] sm:leading-[1.0] text-white text-center lg:text-left max-w-[85vw] sm:max-w-[520px] lg:max-w-[13ch] mx-auto lg:mx-0">
               {banner.main_heading}
@@ -244,48 +266,117 @@ function HeroSlider({ banners, onNavigate }: {
             </div>
           </div>
 
-          <div className="relative mx-auto w-full max-w-[85vw] sm:max-w-[520px] lg:max-w-[760px]">
-            <div className="absolute inset-0 rounded-[42px] bg-gradient-to-br from-red-500/10 via-transparent to-black/25 blur-3xl" />
-            <div className="relative rounded-[36px] overflow-hidden border border-white/10 bg-[#0f0f0f] shadow-[0_40px_140px_-40px_rgba(220,38,38,0.35)]">
+          <div className="relative mx-auto w-full max-w-[85vw] sm:max-w-[520px] lg:max-w-[760px] py-6 sm:py-8">
+            {/* Ambient red glow behind the media */}
+            <div className="absolute inset-0 rounded-[48px] bg-red-600/20 blur-[90px] opacity-70 pointer-events-none" />
+            <div className="absolute inset-0 rounded-[42px] bg-gradient-to-br from-red-500/10 via-transparent to-black/25 blur-3xl pointer-events-none" />
+
+            <div className="relative rounded-[32px] overflow-hidden border border-white/[0.08] bg-[#0f0f0f]/90 backdrop-blur-xl shadow-[0_40px_140px_-40px_rgba(220,38,38,0.35),inset_0_1px_0_rgba(255,255,255,0.04)]">
               <div className="relative p-3 sm:p-6">
-                <div className="overflow-hidden rounded-[28px] border border-white/5 bg-black/10">
-                  {renderMedia(banner)}
+                <div className="relative overflow-hidden rounded-[24px] border border-white/[0.06] bg-black/10">
+                  <AnimatePresence mode="wait">
+                    <motion.div
+                      key={`${idx}-${ytActive}`}
+                      initial={{ opacity: 0 }}
+                      animate={{ opacity: 1 }}
+                      exit={{ opacity: 0 }}
+                      transition={{ duration: 0.6, ease: 'easeInOut' }}
+                    >
+                      {renderMedia(banner)}
+                    </motion.div>
+                  </AnimatePresence>
                 </div>
               </div>
 
-              <div className="absolute inset-x-0 bottom-0 p-4 sm:p-5 bg-black/30 backdrop-blur-xl border-t border-white/10 flex flex-col gap-4 sm:flex-row sm:items-center sm:justify-between">
-                <div className="text-sm text-white/70">Slide {idx + 1} of {n}</div>
-                <div className="flex items-center gap-2">
+              {/* Modern progress indicator — replaces the old "Slide X of X" footer */}
+              <div className="px-5 pb-5 sm:px-7 sm:pb-6">
+                <div className="flex items-center gap-1.5">
                   {banners.map((_, i) => (
                     <button
                       key={i}
                       type="button"
                       onClick={() => goTo(i)}
-                      className={`h-2.5 w-2.5 rounded-full transition-all ${i === idx ? 'bg-red-500 scale-110' : 'bg-white/15 hover:bg-white/30'}`}
+                      className="group relative h-[3px] flex-1 rounded-full bg-white/10 overflow-hidden"
                       aria-label={`Show banner ${i + 1}`}
-                    />
+                    >
+                      <span
+                        className={`absolute inset-y-0 left-0 rounded-full bg-red-500 transition-all duration-700 ease-out ${
+                          i === idx ? 'w-full' : i < idx ? 'w-full opacity-25' : 'w-0'
+                        }`}
+                      />
+                      <span className="absolute inset-0 rounded-full bg-white/0 group-hover:bg-white/10 transition-colors duration-300" />
+                    </button>
                   ))}
                 </div>
               </div>
+            </div>
 
-              <div className="absolute left-4 top-1/2 hidden -translate-y-1/2 gap-3 sm:flex">
-                <button
-                  type="button"
-                  onClick={goPrev}
-                  className="inline-flex h-12 w-12 items-center justify-center rounded-full border border-white/10 bg-black/30 text-white transition hover:bg-white/10"
-                  aria-label="Previous banner"
-                >
-                  <ChevronLeft className="w-4 h-4" />
-                </button>
-                <button
-                  type="button"
-                  onClick={goNext}
-                  className="inline-flex h-12 w-12 items-center justify-center rounded-full border border-white/10 bg-black/30 text-white transition hover:bg-white/10"
-                  aria-label="Next banner"
-                >
-                  <ChevronRight className="w-4 h-4" />
-                </button>
+            {/* Floating glass cards */}
+            <motion.div
+              initial={{ opacity: 0, y: 14 }}
+              animate={{ opacity: 1, y: 0 }}
+              transition={{ duration: 0.7, delay: 0.35, ease: 'easeOut' }}
+              className="hidden sm:flex absolute -left-5 lg:-left-8 top-8 items-center gap-3 px-4 py-3 rounded-2xl border border-white/[0.08] bg-white/[0.06] backdrop-blur-2xl shadow-[0_20px_50px_-20px_rgba(0,0,0,0.65)]"
+            >
+              <div className="w-9 h-9 rounded-full bg-red-500/15 border border-red-400/20 flex items-center justify-center shrink-0">
+                <Briefcase className="w-4 h-4 text-red-400" />
               </div>
+              <div className="leading-tight">
+                <div className="text-white text-sm font-semibold">20+</div>
+                <div className="text-[11px] text-gray-400">Projects</div>
+              </div>
+            </motion.div>
+
+            <motion.div
+              initial={{ opacity: 0, y: 14 }}
+              animate={{ opacity: 1, y: 0 }}
+              transition={{ duration: 0.7, delay: 0.55, ease: 'easeOut' }}
+              className="hidden sm:flex absolute -right-4 lg:-right-7 top-1/3 items-center gap-3 px-4 py-3 rounded-2xl border border-white/[0.08] bg-white/[0.06] backdrop-blur-2xl shadow-[0_20px_50px_-20px_rgba(0,0,0,0.65)]"
+            >
+              <div className="w-9 h-9 rounded-full bg-red-500/15 border border-red-400/20 flex items-center justify-center shrink-0">
+                <Star className="w-4 h-4 text-red-400 fill-red-400" />
+              </div>
+              <div className="leading-tight">
+                <div className="text-white text-sm font-semibold">5★</div>
+                <div className="text-[11px] text-gray-400">Rating</div>
+              </div>
+            </motion.div>
+
+            <motion.div
+              initial={{ opacity: 0, y: 14 }}
+              animate={{ opacity: 1, y: 0 }}
+              transition={{ duration: 0.7, delay: 0.75, ease: 'easeOut' }}
+              className="hidden sm:flex absolute -bottom-4 left-10 items-center gap-3 px-4 py-3 rounded-2xl border border-white/[0.08] bg-white/[0.06] backdrop-blur-2xl shadow-[0_20px_50px_-20px_rgba(0,0,0,0.65)]"
+            >
+              <div className="w-9 h-9 rounded-full bg-red-500/15 border border-red-400/20 flex items-center justify-center shrink-0">
+                <Sparkles className="w-4 h-4 text-red-400" />
+              </div>
+              <div className="leading-tight">
+                <div className="text-white text-sm font-semibold">Premium</div>
+                <div className="text-[11px] text-gray-400">Design</div>
+              </div>
+            </motion.div>
+
+            {/* Elegant glass navigation */}
+            <div className="absolute inset-y-0 -left-2 sm:-left-5 hidden sm:flex items-center">
+              <button
+                type="button"
+                onClick={goPrev}
+                className="inline-flex h-11 w-11 items-center justify-center rounded-full border border-white/[0.08] bg-white/[0.05] backdrop-blur-2xl text-white/70 shadow-[0_10px_30px_-10px_rgba(0,0,0,0.6)] transition-all duration-300 hover:text-white hover:border-red-400/40 hover:bg-red-500/10 hover:shadow-[0_10px_30px_-10px_rgba(220,38,38,0.45)]"
+                aria-label="Previous banner"
+              >
+                <ChevronLeft className="w-4 h-4" />
+              </button>
+            </div>
+            <div className="absolute inset-y-0 -right-2 sm:-right-5 hidden sm:flex items-center">
+              <button
+                type="button"
+                onClick={goNext}
+                className="inline-flex h-11 w-11 items-center justify-center rounded-full border border-white/[0.08] bg-white/[0.05] backdrop-blur-2xl text-white/70 shadow-[0_10px_30px_-10px_rgba(0,0,0,0.6)] transition-all duration-300 hover:text-white hover:border-red-400/40 hover:bg-red-500/10 hover:shadow-[0_10px_30px_-10px_rgba(220,38,38,0.45)]"
+                aria-label="Next banner"
+              >
+                <ChevronRight className="w-4 h-4" />
+              </button>
             </div>
           </div>
         </div>
@@ -398,12 +489,7 @@ export function Homepage({ onNavigate }: HomepageProps) {
           <div className="relative z-10 max-w-[1380px] mx-auto px-6 sm:px-8 lg:px-14 py-10 sm:py-14 md:py-20">
             <div className="grid grid-cols-1 lg:grid-cols-[45%_55%] items-center gap-6 xl:gap-20">
               <div className="space-y-4 sm:space-y-10">
-                  <div className="flex justify-center lg:justify-start w-full">
-                <div className="inline-flex w-fit max-w-max items-center gap-2 px-4 py-2 rounded-full border border-white/[0.08] bg-white/[0.05] backdrop-blur-xl mx-auto lg:mx-0 text-sm uppercase tracking-[0.32em] text-red-300">
-                  <Sparkles className="w-4 h-4 text-red-500 animate-pulse" />
-                  <span className="font-semibold text-white">{((banners?.[0]) as any)?.badge_text ?? 'Knight Graphics'}</span>
-                </div>
-              </div>
+                <HeroBadge label={((banners?.[0]) as any)?.badge_text ?? 'Knight Graphics'} />
 
                 <h1 className="mt-4 text-[2.8rem] sm:text-[3.6rem] md:text-[4.6rem] lg:text-[5.2rem] xl:text-[5.8rem] font-black tracking-[-0.04em] leading-[1.05] text-white text-center lg:text-left max-w-[85vw] sm:max-w-[520px] lg:max-w-[13ch] mx-auto lg:mx-0">
                   Build Your Brand
