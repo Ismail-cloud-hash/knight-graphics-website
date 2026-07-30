@@ -1395,6 +1395,7 @@ function AboutUsSection({ onToast }: { onToast: (m: string, t: 'ok' | 'err') => 
     media_position: 'left' | 'right';
     background_style: 'black' | 'gradient';
     is_visible: boolean;
+    
   };
 
   const blank: AboutForm = {

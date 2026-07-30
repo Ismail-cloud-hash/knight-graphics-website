@@ -3,6 +3,7 @@ import { motion, AnimatePresence, useInView } from 'motion/react';
 import { Button } from './ui/button';
 import { Card, CardContent } from './ui/card';
 import { ImageWithFallback } from './figma/ImageWithFallback';
+import Whatsapp from './Whatsapp';
 import {
   Code, Megaphone, Palette, Printer, Package, Video, CreditCard,
   ArrowRight, Mail, Phone, Star, Sparkles, ChevronLeft, ChevronRight,
@@ -606,193 +607,117 @@ export function Homepage({ onNavigate }: HomepageProps) {
 
       </section>
 
-      {/* ── Services ────────────────────────────────────────────────── */}
-      <section ref={servicesRef} className="relative pt-16 md:pt-32 bg-gradient-to-b from-black to-gray-950">
-        <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8">
-          <motion.div
-            className="text-center mb-16"
-            initial={false}
-animate={{ opacity: 1, y: 0 }}
-          >
-            <h2 className="text-4xl md:text-6xl font-bold text-white mb-6">Our <span className="text-red-500">Services</span></h2>
-            <p className="text-xl text-gray-400 max-w-2xl mx-auto">Comprehensive digital solutions to elevate your business</p>
-          </motion.div>
-
-          <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-8">
-            {services.map((svc, i) => (
-              <motion.div
-                key={svc.id}
-                initial={false} animate={{ opacity: 1, y: 0 }}
-                transition={{ duration: 0.5, delay: i * 0.1 }}
-                whileHover={{ y: -10, scale: 1.02 }}
-                className="group"
-              >
-                <Card className="overflow-hidden bg-black/50 border-gray-800 backdrop-blur-sm hover:border-red-500 transition-all duration-300">
-                  <CardContent className="p-0">
-                    <div className="relative aspect-video overflow-hidden">
-                      <ImageWithFallback
-                        src={svc.image_url ?? ''}
-                        alt={svc.title}
-                        className="w-full h-full object-cover group-hover:scale-110 transition-transform duration-500"
-                      />
-                      <div className={`absolute inset-0 bg-gradient-to-br ${gradients[i % gradients.length]} opacity-60`} />
-                      <div className="absolute inset-0 flex items-center justify-center">
-                        <motion.div className="text-white" whileHover={{ scale: 1.2, rotate: 360 }} transition={{ duration: 0.5 }}>
-                          {iconMap[svc.icon_name] ?? <Sparkles className="w-8 h-8" />}
-                        </motion.div>
-                      </div>
-                    </div>
-                    <div className="p-6">
-                      <h3 className="text-xl font-bold text-white mb-2 group-hover:text-red-500 transition-colors">{svc.title}</h3>
-                      <p className="text-gray-400 mb-4">{svc.description}</p>
-                      <motion.div whileHover={{ x: 5 }}>
-                        <Button variant="ghost" className="text-[#FF2D2D] hover:bg-[#FF2D2D] hover:text-white p-0 h-auto font-semibold group transition-colors duration-[250ms] rounded-sm" onClick={() => onNavigate('services')}>
-                          Learn More <ArrowRight className="ml-2 w-4 h-4 group-hover:translate-x-1 transition-transform" />
-                        </Button>
-                      </motion.div>
-                    </div>
-                  </CardContent>
-                </Card>
-              </motion.div>
-            ))}
-          </div>
-        </div>
-      </section>
-
-      {/* ── Featured Portfolio ───────────────────────────────────────── */}
-      <section ref={portfolioRef} className="relative py-32 bg-black">
-        <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8">
-          <motion.div
-            className="text-center mb-16"
-            initial={{ opacity: 0, y: 30 }} animate={isPortfolioInView ? { opacity: 1, y: 0 } : {}} transition={{ duration: 0.8 }}
-          >
-            <h2 className="text-4xl md:text-6xl font-bold text-white mb-6">Featured <span className="text-red-500">Work</span></h2>
-            <p className="text-xl text-gray-400 max-w-2xl mx-auto">Showcasing excellence in digital creativity</p>
-          </motion.div>
-
-          <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-8">
-            {featuredProjects.map((project, i) => (
-              <motion.div
-                key={project.id}
-                initial={{ opacity: 0, scale: 0.9, y: 30 }} animate={isPortfolioInView ? { opacity: 1, scale: 1, y: 0 } : {}}
-                transition={{ duration: 0.6, delay: i * 0.15 }}
-                whileHover={{ y: -10, scale: 1.02 }}
-                className="group"
-              >
-                <div className="relative overflow-hidden rounded-2xl bg-gradient-to-br from-gray-900/50 via-black to-black border border-gray-800 hover:border-red-500/50 transition-all duration-500 backdrop-blur-sm shadow-2xl hover:shadow-red-500/20">
-                  <motion.div className="absolute inset-0 bg-gradient-to-br from-red-500/0 to-red-500/0 group-hover:from-red-500/20 group-hover:to-transparent transition-all duration-500 pointer-events-none rounded-2xl" />
-                  <div className="aspect-video relative overflow-hidden">
-                    <motion.div whileHover={{ scale: 1.1 }} transition={{ duration: 0.6 }}>
-                      <ImageWithFallback src={project.cover_image ?? ''} alt={project.title} className="w-full h-full object-cover" />
-                    </motion.div>
-                    <div className="absolute inset-0 bg-gradient-to-t from-black via-black/60 to-transparent opacity-60 group-hover:opacity-90 transition-opacity duration-500" />
-                    <motion.div className="absolute inset-0 opacity-0 group-hover:opacity-100 transition-opacity duration-500" style={{ background: 'radial-gradient(circle at center, rgba(239,68,68,0.2), transparent 70%)' }} />
-                  </div>
-                  <div className="p-6 relative z-10">
-                    <h3 className="text-2xl font-bold text-white mb-2 group-hover:text-red-500 transition-colors duration-300">{project.title}</h3>
-                    <p className="text-red-500 font-semibold mb-4">{project.category}</p>
-                    <motion.div whileHover={{ scale: 1.05 }} whileTap={{ scale: 0.95 }}>
-                      <Button
-                        variant="outline"
-                        className="w-full font-semibold transition-all duration-300 group/btn"
-                        onClick={() => onNavigate('portfolio')}
-                      >
-                        <span className="flex items-center justify-center">
-                          View Case Study <ArrowRight className="ml-2 w-4 h-4 group-hover/btn:translate-x-1 transition-transform" />
-                        </span>
-                      </Button>
-                    </motion.div>
-                  </div>
-                </div>
-              </motion.div>
-            ))}
-          </div>
-        </div>
-      </section>
-
-
-
-      {/* ── CTA ─────────────────────────────────────────────────────── */}
-     <section className="relative py-32 bg-[#050505] overflow-hidden">
-
-  {/* Background Glow */}
-  <div className="absolute inset-0 overflow-hidden">
-
-    <div className="absolute left-1/2 top-0 -translate-x-1/2 w-[900px] h-[900px] rounded-full bg-red-600/10 blur-[180px]" />
-
-    <div className="absolute bottom-0 right-0 w-[500px] h-[500px] rounded-full bg-red-500/5 blur-[160px]" />
-
+{/* ── Services ────────────────────────────────────────────────── */}
+<section
+  ref={servicesRef}
+  className="relative py-24 md:py-36 bg-[#050505] overflow-hidden"
+>
+  {/* Ambient background layer */}
+  <div className="pointer-events-none absolute inset-0">
+    {/* subtle grid texture */}
+    <div
+      className="absolute inset-0 opacity-[0.05]"
+      style={{
+        backgroundImage:
+          'linear-gradient(to right, #ffffff 1px, transparent 1px), linear-gradient(to bottom, #ffffff 1px, transparent 1px)',
+        backgroundSize: '48px 48px',
+      }}
+    />
+    {/* red radial glow, top */}
+    <div className="absolute -top-40 left-1/2 -translate-x-1/2 w-[900px] h-[600px] bg-red-600/20 blur-[140px] rounded-full" />
+    {/* ambient glow, bottom right */}
+    <div className="absolute bottom-0 right-0 w-[500px] h-[500px] bg-red-500/10 blur-[160px] rounded-full" />
   </div>
 
-  <div className="relative z-10 max-w-6xl mx-auto px-6">
-
-    <div className="rounded-[36px] border border-white/20 bg-white/8 backdrop-blur-2xl px-8 py-20 md:px-20 text-center shadow-[0_40px_120px_rgba(0,0,0,.45)]">
-
-      {/* Small Label */}
-
-      <div className="flex items-center justify-center gap-4 mb-8">
-
-        <div className="h-px w-12 bg-red-500"></div>
-
-        <span className="uppercase tracking-[0.35em] text-sm font-medium text-gray-400">
-          KNIGHT GRAPHICS
-        </span>
-
-        <div className="h-px w-12 bg-red-500"></div>
-
-      </div>
-
-      {/* Heading */}
-
-      <h2 className="text-5xl md:text-7xl font-black leading-[0.9] tracking-[-0.04em]">
-
-        <span className="text-white">
-          Designed to
-        </span>
-
-        <br />
-
-        <span className="text-red-500">
-          Stand Out
-        </span>
-
+  <div className="relative max-w-7xl mx-auto px-4 sm:px-6 lg:px-8">
+    {/* ── Section Header ── */}
+    <motion.div
+      className="text-center mb-20 md:mb-24"
+      initial={{ opacity: 0, y: 24 }}
+      whileInView={{ opacity: 1, y: 0 }}
+      viewport={{ once: true, amount: 0.4 }}
+      transition={{ duration: 0.7, ease: 'easeOut' }}
+    >
+      <span className="inline-block text-xs md:text-sm tracking-[0.3em] text-red-500 font-semibold mb-4 uppercase">
+      
+      </span>
+      <h2 className="text-4xl md:text-6xl font-bold text-white mb-6 tracking-tight">
+        Our Services 
       </h2>
+      <motion.div
+        className="mx-auto h-[2px] bg-gradient-to-r from-transparent via-red-500 to-transparent"
+        initial={{ width: 0 }}
+        whileInView={{ width: 120 }}
+        viewport={{ once: true }}
+        transition={{ duration: 0.8, delay: 0.3, ease: 'easeOut' }}
+      />
+    </motion.div>
 
-      {/* Description */}
-
-      <p className="max-w-3xl mx-auto mt-8 text-lg leading-9 text-gray-400">
-
-        We create modern websites, premium branding, social media marketing,
-        print designs, and digital solutions that help businesses build a
-        strong identity and leave a lasting impression.
-
-      </p>
-
-      {/* Buttons */}
-
-      <div className="flex flex-col sm:flex-row justify-center gap-5 mt-14">
-
-        <Button
-          onClick={() => onNavigate("contact")}
-          className="h-14 px-10 rounded-xl bg-[#FF2D2D] hover:bg-[#ff4545] text-white text-lg font-semibold transition-all duration-300 hover:scale-105 shadow-[0_18px_45px_rgba(255,45,45,.40)]"
+    {/* ── Cards Grid ── */}
+    <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-8 md:gap-10">
+      {services.map((svc, i) => (
+        <motion.div
+          key={svc.id}
+          initial={{ opacity: 0, y: 40, filter: 'blur(8px)' }}
+          whileInView={{ opacity: 1, y: 0, filter: 'blur(0px)' }}
+          viewport={{ once: true, amount: 0.3 }}
+          transition={{ duration: 0.6, delay: i * 0.12, ease: 'easeOut' }}
+          whileHover={{ y: -8 }}
+          className="group relative flex flex-col h-full rounded-[28px] bg-white/[0.03] backdrop-blur-md border border-white/10 hover:border-red-500/60 shadow-[0_10px_40px_-10px_rgba(0,0,0,0.6)] hover:shadow-[0_20px_60px_-10px_rgba(239,45,45,0.35)] transition-all duration-500 overflow-hidden cursor-pointer"
+          onClick={() => onNavigate('services')}
         >
-          Start Your Project
-        </Button>
+          {/* Glass reflection sweep on hover */}
+          <div className="pointer-events-none absolute inset-0 opacity-0 group-hover:opacity-100 transition-opacity duration-700 z-20">
+            <div className="absolute -inset-y-10 -left-1/2 w-1/3 bg-gradient-to-r from-transparent via-white/10 to-transparent -skew-x-12 group-hover:translate-x-[420%] transition-transform duration-[1200ms] ease-out" />
+          </div>
 
-        <Button
-          onClick={() => window.open("https://wa.me/94742440640", "_blank")}
-          className="h-14 px-10 rounded-xl bg-[#25D366] hover:bg-[#1ebe5b] text-white text-lg font-semibold transition-all duration-300 hover:scale-105 shadow-[0_18px_45px_rgba(37,211,102,.35)]"
-        >
-          WhatsApp Us
-        </Button>
+          {/* Image — 72% of card height */}
+          <div className="relative w-full aspect-[4/3] overflow-hidden">
+            <motion.div
+              className="w-full h-full"
+              whileHover={{ scale: 1.08 }}
+              transition={{ duration: 0.6, ease: 'easeOut' }}
+            >
+              <ImageWithFallback
+                src={svc.image_url ?? ''}
+                alt={svc.title}
+                className="w-full h-full object-cover"
+              />
+            </motion.div>
+            {/* faint bottom fade so text panel reads as one surface, no heavy overlay */}
+            <div className="absolute inset-x-0 bottom-0 h-16 bg-gradient-to-t from-black/40 to-transparent" />
+          </div>
 
-      </div>
+          {/* Text panel */}
+          <div className="flex flex-col flex-1 justify-between p-6 md:p-7">
+            <div>
+              <h3 className="text-xl md:text-2xl font-bold text-white mb-2 group-hover:text-red-500 transition-colors duration-300">
+                {svc.title}
+              </h3>
+              <p className="text-sm text-gray-400 leading-relaxed">
+                {svc.description}
+              </p>
+            </div>
 
+            <motion.div
+              className="mt-6 inline-flex items-center gap-2 text-sm font-semibold text-white group-hover:text-red-500 transition-colors duration-300 w-fit relative"
+              whileHover={{ x: 4 }}
+            >
+              <span className="relative">
+                Explore Service
+                <span className="absolute left-0 -bottom-1 h-px w-full bg-red-500 origin-left scale-x-0 group-hover:scale-x-100 transition-transform duration-300" />
+              </span>
+              <ArrowRight className="w-4 h-4 group-hover:translate-x-1 transition-transform duration-300" />
+            </motion.div>
+          </div>
+        </motion.div>
+      ))}
     </div>
-
   </div>
-
 </section>
+
+<Whatsapp />
     </div>
   );
 }
+
